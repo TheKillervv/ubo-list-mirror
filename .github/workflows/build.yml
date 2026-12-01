@@ -1,0 +1,81 @@
+name: build
+
+on:
+  # Every 6 hours — the emitted list carries `! Expires: 12 hours`, so a
+  # 6-hour cadence keeps subscribers comfortable.
+  schedule:
+    - cron: '17 */6 * * *'
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'scripts/**'
+      - '.github/workflows/build.yml'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: build-list
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Build repaired list
+        run: node scripts/build.mjs
+
+      - name: Show result
+        run: |
+          set -e
+          echo "--- dist/meta.json ---"
+          cat dist/meta.json
+          echo
+          echo "--- first 8 lines ---"
+          head -n 8 dist/all.txt
+          echo
+          echo "--- sanity ---"
+          test "$(head -n 1 dist/all.txt)" = "[Adblock Plus 2.0]"
+          if grep -q '^!#include' dist/all.txt; then
+            echo "ERROR: unhandled #include remains"; exit 1
+          fi
+          wc -c -l dist/all.txt
+
+      - name: Publish to dist branch
+        run: |
+          set -e
+          git config user.name  "ubo-list-mirror"
+          git config user.email "ubo-list-mirror@users.noreply.github.com"
+
+          mkdir -p "$RUNNER_TEMP/out"
+          cp dist/all.txt dist/meta.json "$RUNNER_TEMP/out/"
+
+          git checkout --orphan dist-tmp
+          git rm -rf . >/dev/null 2>&1 || true
+          rm -rf -- *
+          cp "$RUNNER_TEMP/out/all.txt" all.txt
+          cp "$RUNNER_TEMP/out/meta.json" meta.json
+
+          git add -A
+          git commit -m "build $(date -u +%Y-%m-%dT%H:%M:%SZ)"
+          git push --force origin dist-tmp:dist
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: all-txt
+          path: |
+            dist/all.txt
+            dist/meta.json
+          retention-days: 30
