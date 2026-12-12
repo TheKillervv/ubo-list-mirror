@@ -1,0 +1,31 @@
+{
+  "builtAt": "2026-12-12T09:42:38.096Z",
+  "source": "https://raw.githubusercontent.com/BlueSkyXN/AdGuardHomeRules/master/all.txt",
+  "bytes": 30783995,
+  "firstLine": "[Adblock Plus 2.0]",
+  "stats": {
+    "replaced": 1,
+    "dropped": 0,
+    "kept": 1
+  },
+  "includes": [
+    {
+      "target": "nocoin-ublock.txt",
+      "replacement": "Rules/NoCoin Filter List.txt",
+      "action": "expanded",
+      "depth": 0
+    },
+    {
+      "target": "nocoin-ublock.txt",
+      "action": "skipped-recursive",
+      "depth": 1
+    }
+  ],
+  "counts": {
+    "lines": 1143834,
+    "network": 1089599,
+    "cosmetic": 47013,
+    "comments": 2253,
+    "includes": 0
+  }
+}
